@@ -1,0 +1,45 @@
+# Re-downloads Eurostat's household electricity (nrg_pc_204) and gas (nrg_pc_202) prices and rebuilds data/*.csv.
+# Eurostat publishes each half-year's prices about four months after it ends and revises in between, so this
+# checks monthly (5th, 04:41 UTC). The fetch fails loudly on an HTTP error or unexpected response; the build fails
+# on an unknown country, band or unit; the data gate (datasets/datapressr) blocks a shrunk or broken file. When the
+# data changed it commits to main and opens an issue for an agent to update the quoted figures.
+name: update
+on:
+  schedule:
+    - cron: "41 4 5 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch Eurostat data
+        run: python3 scripts/fetch.py
+      - name: Build CSVs
+        run: python3 scripts/build.py
+      - uses: datasets/datapressr/.github/actions/data-gate@main
+      - name: Commit to main when the data changed; flag the quoted figures for an agent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/ archive/; then
+            echo "Data unchanged; nothing to do"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ archive/
+          git commit -m "Rebuild from new Eurostat data"
+          git push origin HEAD:main
+          if git diff --quiet HEAD~1 -- data/; then exit 0; fi
+          git diff --stat HEAD~1 -- data/ > /tmp/stat.txt
+          gh issue create --title "eu-household-energy-prices refreshed on $(date -u +%F): update the quoted figures" --body "Eurostat changed the household price data; the data gate passed and it is on main. For an agent (no human review needed): if a new half-year arrived, move the period filter and the figures in the two views (scripts/package.py, then python3 scripts/package.py), update README.md (lede, What stands out) and the description, and fact-check each changed number against data/household-prices.csv. Diff: $(cat /tmp/stat.txt)"

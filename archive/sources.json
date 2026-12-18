@@ -1,0 +1,12 @@
+{
+  "nrg_pc_204": {
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nrg_pc_204/S.E7000..KWH...?format=SDMX-CSV&compressed=false&startPeriod=2007-S1",
+    "sha256": "ebb19d67110a5a9b493dfbea1a5278ab2e751cb0c1db928aa9b9dfc8155bbacc",
+    "eurostat_last_update": "19/10/26 23:00:00"
+  },
+  "nrg_pc_202": {
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nrg_pc_202/S.G3000..KWH...?format=SDMX-CSV&compressed=false&startPeriod=2007-S1",
+    "sha256": "0f53df9b9a2acf957b0a622ff379c39d88d405226d24736e09a4fa6c3c6dd547",
+    "eurostat_last_update": "19/10/26 11:00:00"
+  }
+}
